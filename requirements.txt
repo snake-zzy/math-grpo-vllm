@@ -1,0 +1,15 @@
+torch
+transformers
+datasets
+accelerate
+peft
+trl
+bitsandbytes
+vllm
+openai
+pandas
+numpy
+tqdm
+tensorboard
+sentencepiece
+tiktoken

@@ -1,0 +1,13 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "data": "data/gsm8k_grpo",
+  "split": "test",
+  "num_examples": 500,
+  "accuracy": 0.568,
+  "format_ok_rate": 0.634,
+  "extract_fail_rate": 0.004,
+  "avg_output_tokens": 180.472,
+  "max_new_tokens": 384,
+  "temperature": 0.0,
+  "top_p": 0.95
+}

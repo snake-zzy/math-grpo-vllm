@@ -1,0 +1,13 @@
+{
+  "model": "models/qwen2.5-1.5b-sft-merged",
+  "data": "data/gsm8k_grpo",
+  "split": "test",
+  "num_examples": 500,
+  "accuracy": 0.528,
+  "format_ok_rate": 0.996,
+  "extract_fail_rate": 0.002,
+  "avg_output_tokens": 134.498,
+  "max_new_tokens": 384,
+  "temperature": 0.0,
+  "top_p": 0.95
+}

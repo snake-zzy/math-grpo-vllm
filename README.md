@@ -1,148 +1,66 @@
-# Math GRPO vLLM
+# 小模型数学推理的 SFT/GRPO 后训练与 vLLM 推理服务评测
 
-This project studies SFT and GRPO post-training for small LLM mathematical reasoning, and evaluates the trained models with vLLM serving benchmarks.
+本项目基于 Qwen2.5-1.5B-Instruct 构建数学推理后训练流程，包含 LoRA-SFT、GRPO 后训练、数学推理评测，以及基于 vLLM 的推理服务部署与吞吐/延迟评测。
 
-## Project Overview
+## 项目目标
 
-We fine-tune Qwen2.5-1.5B-Instruct on mathematical reasoning data using LoRA-SFT and then perform GRPO post-training with custom reward functions.
+- 使用 LoRA-SFT 提升模型在数学推理任务中的输出格式稳定性。
+- 使用 GRPO 对小模型进行后训练，比较 Base、SFT、GRPO 的准确率、格式合规率和答案抽取失败率。
+- 将训练后的模型部署到 vLLM，评估不同并发、输入长度、输出长度和量化方案下的推理性能。
+- 分析训练收益与推理服务成本之间的 trade-off。
 
-The project compares:
+## 技术栈
 
-- Base model
-- SFT model
-- SFT + GRPO model
+- Python
+- PyTorch
+- Hugging Face Transformers
+- PEFT / LoRA
+- TRL / GRPOTrainer
+- vLLM
+- BitsAndBytes
+- AutoDL single vGPU-48GB
 
-on both task performance and serving performance.
-
-## Main Features
-
-- LoRA-SFT for mathematical reasoning format learning
-- GRPO post-training with accuracy, format, and length rewards
-- Evaluation of answer accuracy, format compliance, extraction failure rate, and output length
-- vLLM serving benchmark with different concurrency settings
-- BF16 vs quantized inference comparison
-- TTFT, TPOT, tokens/s, latency, and GPU memory analysis
-
-## Repository Structure
+## 项目结构
 
 ```text
-configs/        Training and serving configurations
-scripts/        Data preparation, training, evaluation, and benchmark scripts
-experiments/    Experiment records and parameter comparisons
-docs/           Technical notes and project report
-assets/         Figures used in README and reports
-cat >> README.md <<'EOF'
+scripts/      训练、评测、模型合并、vLLM serving 和 benchmark 脚本
+results/      精简后的实验结果、评测表格和 benchmark 结果
+reports/      实验总结与结果分析
 
-## How to Run
+以下目录因文件较大，未上传到 GitHub：
+data/         原始数据或处理后的训练数据
+models/       合并后的模型权重
+outputs/      训练 checkpoint 和 LoRA adapter
+logs/         原始训练日志
 
-### 1. Install dependencies
+## 训练流程
+1. 准备 GSM8K 风格数学推理数据
+2. 评测 Qwen2.5-1.5B-Instruct baseline
+3. 进行 LoRA-SFT
+4. 合并 SFT LoRA
+5. 基于 SFT 模型进行 GRPO 后训练
+6. 合并 GRPO LoRA
+7. 对比 Base / SFT / GRPO 的数学推理效果
+8. 使用 vLLM 部署模型并进行吞吐、延迟和显存评测
+评测指标
+数学推理效果
+Accuracy
+Format OK Rate
+Answer Extract Fail Rate
+Average Output Tokens
+推理服务性能
+Requests/s
+Output tokens/s
+Total tokens/s
+TTFT p50/p95/p99
+TPOT p50/p95/p99
+E2E latency p50/p95/p99
+Peak GPU memory
+KV cache usage
+当前结果
 
-For training:
+请见 results/ 和 reports/experiment_summary.md。
 
-```bash
-conda create -n qwen-grpo python=3.10 -y
-conda activate qwen-grpo
-pip install -U pip
-pip install -r requirements.txt
-```
+说明
 
-If vLLM causes dependency conflicts, it is recommended to create a separate environment:
-
-```bash
-conda create -n vllm python=3.10 -y
-conda activate vllm
-pip install -U vllm openai pandas bitsandbytes
-```
-
-### 2. Prepare data
-
-```bash
-conda activate qwen-grpo
-python scripts/prepare_data.py
-```
-
-### 3. Train LoRA-SFT
-
-```bash
-conda activate qwen-grpo
-accelerate launch --num_processes 1 scripts/train_sft.py
-```
-
-### 4. Merge SFT LoRA adapter
-
-```bash
-python scripts/merge_lora.py \
-  --base_model Qwen/Qwen2.5-1.5B-Instruct \
-  --adapter outputs/sft_lora/final \
-  --out models/qwen2.5-1.5b-sft-merged
-```
-
-### 5. Train GRPO
-
-```bash
-conda activate qwen-grpo
-accelerate launch --num_processes 1 scripts/train_grpo.py
-```
-
-### 6. Merge GRPO LoRA adapter
-
-```bash
-python scripts/merge_lora.py \
-  --base_model models/qwen2.5-1.5b-sft-merged \
-  --adapter outputs/grpo_lora/final \
-  --out models/qwen2.5-1.5b-grpo-merged
-```
-
-### 7. Evaluate models
-
-```bash
-python scripts/eval_math.py \
-  --model Qwen/Qwen2.5-1.5B-Instruct \
-  --data data/gsm8k_grpo \
-  --split test \
-  --limit 500 \
-  --out results/base_eval.jsonl
-
-python scripts/eval_math.py \
-  --model models/qwen2.5-1.5b-sft-merged \
-  --data data/gsm8k_grpo \
-  --split test \
-  --limit 500 \
-  --out results/sft_eval.jsonl
-
-python scripts/eval_math.py \
-  --model models/qwen2.5-1.5b-grpo-merged \
-  --data data/gsm8k_grpo \
-  --split test \
-  --limit 500 \
-  --out results/grpo_eval.jsonl
-```
-
-### 8. Start vLLM serving
-
-```bash
-conda activate vllm
-bash scripts/serve_vllm_bf16.sh
-```
-
-### 9. Run vLLM benchmark
-
-Open another terminal and run:
-
-```bash
-conda activate vllm
-bash scripts/bench_vllm.sh
-```
-
-### 10. Check experiment results
-
-Main experiment records are stored in:
-
-```text
-experiments/summary.csv
-experiments/runs/
-results/
-```
-
-Large files such as model checkpoints, merged models, datasets, and full logs are not uploaded to GitHub.
-
+模型权重、原始数据和完整 checkpoint 未包含在本仓库中。如需复现实验，可按照 scripts/ 中的脚本重新运行。

@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Environment
+.env
+.venv/
+venv/
+*.log
+
+# Large local artifacts
+data/
+models/
+outputs/
+logs/
+results1/
+
+# Model/checkpoint files
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.gguf
+optimizer.pt
+scheduler.pt
+trainer_state.json
+rng_state*.pth
+
+# Cache
+.cache/
+huggingface/
+hf_cache/
+wandb/
+tensorboard/
+
+# Keep curated experiment results
+!results/
+!results/**/*.json
+!results/**/*.jsonl
+!results/**/*.csv
+!results/**/*.png
+!results/**/*.md
